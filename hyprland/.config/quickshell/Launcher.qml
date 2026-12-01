@@ -18,7 +18,12 @@ Scope {
 
 	readonly property var allApps: DesktopEntries.applications.values
 		.filter(a => !a.noDisplay)
-		.sort((a, b) => a.name.localeCompare(b.name))
+		.sort((a, b) => {
+			const ra = root.recent[a.id] || 0;
+			const rb = root.recent[b.id] || 0;
+			if (ra !== rb) return rb - ra;        // most recent first
+			return a.name.localeCompare(b.name);  // never-used apps alphabetically
+		})
 
 	readonly property var results: {
 		const q = query.toLowerCase();
@@ -30,9 +35,23 @@ Scope {
 			const as = a.name.toLowerCase().startsWith(q);
 			const bs = b.name.toLowerCase().startsWith(q);
 			if (as !== bs) return as ? -1 : 1;
+			const ra = root.recent[a.id] || 0;
+			const rb = root.recent[b.id] || 0;
+			if (ra !== rb) return rb - ra;
 			return a.name.localeCompare(b.name);
 		});
 		return hits;
+	}
+
+	property var recent: ({})
+
+	FileView {
+		id: store
+		path: Quickshell.statePath("launcher_recent.json")
+		onLoaded: {
+			try { root.recent = JSON.parse(text()) } catch (e) { root.recent = ({}) }
+		}
+		onLoadFailed: root.recent = ({})   // first run: no file yet
 	}
 
 	function esc(s) {
@@ -50,6 +69,10 @@ Scope {
 	}
 
 	function launch(entry) {
+		const r = Object.assign({}, root.recent);
+		r[entry.id] = Date.now();
+		root.recent = r;
+		store.setText(JSON.stringify(r));
 		entry.execute();
 		root.shown = false;
 	}

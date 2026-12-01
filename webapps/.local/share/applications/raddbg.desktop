@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Rad Debugger
+Exec=raddbg
+Type=Application
+Categories=Development;
+StartupWMClass=raddbg

@@ -11,7 +11,10 @@ Scope {
         bodyMarkupSupported: true
         actionsSupported: true
         imageSupported: true
-        onNotification: n => n.tracked = true   // keep it alive so we can show it
+        onNotification: n => {
+			console.log(n.appName, "urgency:", n.urgency, "timeout:", n.expireTimeout)
+			n.tracked = true   // keep it alive so we can show it
+		}
     }
 
     PanelWindow {
@@ -53,9 +56,13 @@ Scope {
                     // auto-expire (the server doesn't do this for you)
                     Timer {
                         running: !card.critical
-                        interval: card.modelData.expireTimeout > 0
-                                  ? card.modelData.expireTimeout * 1000 : 5000
-                        onTriggered: card.modelData.expire()
+						repeat: false
+						interval: {
+							const t = card.modelData.expireTimeout;
+							if (t <= 0) return 5000;          // none given, or "never": use 5s default
+							return t > 100 ? t : t * 1000;    // >100 must already be ms
+						}
+						onTriggered: card.modelData.dismiss()
                     }
 
                     Row {
